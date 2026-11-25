@@ -4,7 +4,7 @@ import requests
 app = Flask(__name__)
 
 # WhatsApp API Access Token dan nomor
-ACCESS_TOKEN = "EAALyY1kIk8cBPgXDivo2c5tG2eV0eg20VJEezsduozXcX2gOtooo8yxRWZC6Mr3SCZAy1INMWDgFjline9OdQPTLxQvh6EH715SqZCRM2ZAbX6OKvUPjSIgZCyM3viJeTjaJJFFFdP8dUK8VuxDKOXP39eXNsxoeg601WiQkfa1fgxQHTAZCwV4hRhcEZAxYegz5peTjyTeZCxgHbYP6WYwA7vTNsa691Uju3RGVPkK9"
+ACCESS_TOKEN = "EAALyY1kIk8cBQ5S9TT2aBF7QvvpMpBROZCnmCDrBoZBqcAs3iIYsuCvBz45TvEentnHU3HNY8VUPbDWJEnD9UzHabjqUifYvec72JhF6GeuxxS9jlRKBbbOUjomnkNZBVM2aPrhdWH38qPZCDZCCGz47t8oan9hrRU0Jv8JeFd0mt95jGZA1PUvv1soYDW3vdFfAZDZD"
 PHONE_NUMBER_ID = "750140354858208"
 
 # API Laravel lokal (tanpa CSRF)
@@ -24,7 +24,7 @@ def kirim_pesan(wa_id, text):
     }
     requests.post(url, headers=headers, json=data)
 
-@app.route("/webhook", methods=["POST"])
+@app.route("/webhook", methods=["GET", "POST"])
 def webhook():
     """Menerima pesan WhatsApp dari Meta Webhook"""
     data = request.get_json()

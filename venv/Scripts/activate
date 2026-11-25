@@ -41,12 +41,12 @@ case "$(uname)" in
     CYGWIN*|MSYS*|MINGW*)
         # transform D:\path\to\venv to /d/path/to/venv on MSYS and MINGW
         # and to /cygdrive/d/path/to/venv on Cygwin
-        VIRTUAL_ENV=$(cygpath 'F:\Project\rs-whatsapp-bot\venv')
+        VIRTUAL_ENV=$(cygpath 'E:\laravel\Project\bot-RS\bot-wa-py\venv')
         export VIRTUAL_ENV
         ;;
     *)
         # use the path as-is
-        export VIRTUAL_ENV='F:\Project\rs-whatsapp-bot\venv'
+        export VIRTUAL_ENV='E:\laravel\Project\bot-RS\bot-wa-py\venv'
         ;;
 esac
 
