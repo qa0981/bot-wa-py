@@ -1,10 +1,11 @@
 from flask import Flask, request, jsonify
 import requests
+import os
 
 app = Flask(__name__)
 
 # WhatsApp API Access Token dan nomor
-ACCESS_TOKEN = "EAALyY1kIk8cBQ5S9TT2aBF7QvvpMpBROZCnmCDrBoZBqcAs3iIYsuCvBz45TvEentnHU3HNY8VUPbDWJEnD9UzHabjqUifYvec72JhF6GeuxxS9jlRKBbbOUjomnkNZBVM2aPrhdWH38qPZCDZCCGz47t8oan9hrRU0Jv8JeFd0mt95jGZA1PUvv1soYDW3vdFfAZDZD"
+ACCESS_TOKEN = os.getenv("WA_ACCESS_TOKEN")
 PHONE_NUMBER_ID = "750140354858208"
 
 # API Laravel lokal (tanpa CSRF)
