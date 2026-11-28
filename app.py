@@ -71,6 +71,80 @@ def kirim_pesan(wa_id, text):
 
 
 # ==========================================
+# KIRIM TOMBOL INTERAKTIF WHATSAPP
+# ==========================================
+
+def kirim_tombol(wa_id):
+    if not ACCESS_TOKEN:
+        raise RuntimeError("WA_ACCESS_TOKEN belum diatur")
+
+    headers = {
+        "Authorization": f"Bearer {ACCESS_TOKEN}",
+        "Content-Type": "application/json"
+    }
+
+    payload = {
+        "messaging_product": "whatsapp",
+        "recipient_type": "individual",
+        "to": wa_id,
+        "type": "interactive",
+        "interactive": {
+            "type": "button",
+            "body": {
+                "text": (
+                    "Assalamu'alaikum! 👋\n\n"
+                    "Selamat datang di layanan WhatsApp "
+                    "RS PKU Muhammadiyah Sukoharjo.\n\n"
+                    "Silakan pilih layanan yang Anda butuhkan:"
+                )
+            },
+            "action": {
+                "buttons": [
+                    {
+                        "type": "reply",
+                        "reply": {
+                            "id": "JADWAL_DOKTER",
+                            "title": "Jadwal Dokter"
+                        }
+                    },
+                    {
+                        "type": "reply",
+                        "reply": {
+                            "id": "INFO_LAYANAN",
+                            "title": "Informasi Layanan"
+                        }
+                    },
+                    {
+                        "type": "reply",
+                        "reply": {
+                            "id": "HUBUNGI_PETUGAS",
+                            "title": "Hubungi Petugas"
+                        }
+                    }
+                ]
+            }
+        }
+    }
+
+    response = requests.post(
+        GRAPH_API_URL,
+        headers=headers,
+        json=payload,
+        timeout=20
+    )
+
+    print(
+        "WHATSAPP BUTTON RESPONSE:",
+        response.status_code,
+        response.text
+    )
+
+    response.raise_for_status()
+
+    return response.json()
+
+
+# ==========================================
 # SIMPAN PESAN KE LARAVEL
 # ==========================================
 
@@ -120,19 +194,51 @@ def ambil_data(url):
 # MENU UTAMA
 # ==========================================
 
+
 def tampilkan_menu(wa_id):
-    menu = (
-        "👋 Selamat datang di\n"
-        "*RS PKU Muhammadiyah Sukoharjo*\n\n"
-        "Silakan pilih layanan berikut:\n\n"
-        "1️⃣ Informasi Jadwal Dokter 🩺\n"
-        "2️⃣ Informasi Layanan Rumah Sakit 🏥\n"
-        "3️⃣ Hubungi Petugas 👩‍⚕️\n\n"
-        "Ketik angka sesuai pilihan Anda."
+    kirim_tombol(wa_id)
+
+def kirim_tombol_petugas(wa_id, pesan):
+    headers = {
+        "Authorization": f"Bearer {ACCESS_TOKEN}",
+        "Content-Type": "application/json"
+    }
+
+    payload = {
+        "messaging_product": "whatsapp",
+        "recipient_type": "individual",
+        "to": wa_id,
+        "type": "interactive",
+        "interactive": {
+            "type": "button",
+            "body": {
+                "text": pesan
+            },
+            "action": {
+                "buttons": [
+                    {
+                        "type": "reply",
+                        "reply": {
+                            "id": "HUBUNGI_PETUGAS",
+                            "title": "Hubungi Petugas"
+                        }
+                    }
+                ]
+            }
+        }
+    }
+
+    response = requests.post(
+        GRAPH_API_URL,
+        headers=headers,
+        json=payload,
+        timeout=20
     )
 
-    kirim_pesan(wa_id, menu)
+    print("WHATSAPP BUTTON PETUGAS RESPONSE:", response.text)
+    response.raise_for_status()
 
+    return response.json()
 
 # ==========================================
 # PROSES PILIHAN MENU
@@ -140,7 +246,19 @@ def tampilkan_menu(wa_id):
 
 def proses_pesan(wa_id, pesan_asli):
 
-    pesan = pesan_asli.strip().lower()
+    pesan_raw = pesan_asli.strip()
+
+    # Konversi ID tombol menjadi pilihan menu
+    mapping_tombol = {
+        "JADWAL_DOKTER": "1",
+        "INFO_LAYANAN": "2",
+        "HUBUNGI_PETUGAS": "3"
+    }
+
+    pesan = mapping_tombol.get(
+        pesan_raw.upper(),
+        pesan_raw.lower()
+    )
 
     # MENU UTAMA
     if pesan in ["menu", "hi", "halo", "hai", "hello"]:
@@ -149,55 +267,66 @@ def proses_pesan(wa_id, pesan_asli):
 
     # PILIHAN 1: JADWAL DOKTER
     elif pesan == "1":
-
         try:
             jadwal = ambil_data(LARAVEL_JADWAL_API)
 
+            if not jadwal:
+                kirim_tombol_petugas(
+                    wa_id,
+                    "Mohon maaf, informasi jadwal dokter saat ini belum tersedia.\n\n"
+                    "Silakan hubungi petugas kami untuk mendapatkan bantuan."
+                )
+                return
+
             teks = "🩺 *INFORMASI JADWAL DOKTER*\n\n"
 
-            if not jadwal:
-                teks += "Maaf, data jadwal dokter belum tersedia."
-            else:
-                for j in jadwal:
-                    nama = j.get("nama_dokter", "-")
-                    hari = j.get("hari", "-")
-
-                    teks += f"👨‍⚕️ {nama}\n"
-                    teks += f"📅 Hari: {hari}\n\n"
+            for j in jadwal:
+                nama = j.get("nama_dokter", "-")
+                hari = j.get("hari", "-")
+                teks += f"👨‍⚕️ {nama}\n"
+                teks += f"📅 Hari: {hari}\n\n"
 
             kirim_pesan(wa_id, teks)
 
         except Exception as e:
             print("ERROR JADWAL:", e)
-            kirim_pesan(
+
+            kirim_tombol_petugas(
                 wa_id,
-                "Maaf, jadwal dokter belum dapat dimuat. Silakan coba kembali."
+                "Mohon maaf, jadwal dokter saat ini gagal dimuat.\n\n"
+                "Silakan hubungi petugas kami untuk mendapatkan informasi jadwal dokter."
             )
 
         return
 
     # PILIHAN 2: LAYANAN RUMAH SAKIT
     elif pesan == "2":
-
         try:
             layanan = ambil_data(LARAVEL_LAYANAN_API)
 
+            if not layanan:
+                kirim_tombol_petugas(
+                    wa_id,
+                    "Mohon maaf, informasi layanan rumah sakit saat ini belum tersedia.\n\n"
+                    "Silakan hubungi petugas kami untuk mendapatkan bantuan."
+                )
+                return
+
             teks = "🏥 *INFORMASI LAYANAN RUMAH SAKIT*\n\n"
 
-            if not layanan:
-                teks += "Maaf, data layanan belum tersedia."
-            else:
-                for l in layanan:
-                    nama = l.get("nama", "-")
-                    teks += f"• {nama}\n"
+            for l in layanan:
+                nama = l.get("nama", "-")
+                teks += f"• {nama}\n"
 
             kirim_pesan(wa_id, teks)
 
         except Exception as e:
             print("ERROR LAYANAN:", e)
-            kirim_pesan(
+
+            kirim_tombol_petugas(
                 wa_id,
-                "Maaf, informasi layanan belum dapat dimuat."
+                "Mohon maaf, informasi layanan rumah sakit saat ini gagal dimuat.\n\n"
+                "Silakan hubungi petugas kami untuk mendapatkan informasi lebih lanjut."
             )
 
         return
@@ -229,7 +358,6 @@ def proses_pesan(wa_id, pesan_asli):
             "Petugas kami akan menindaklanjuti pesan tersebut.\n\n"
             "Ketik *menu* untuk melihat pilihan layanan."
         )
-
 
 # ==========================================
 # WEBHOOK VERIFICATION META (GET)
@@ -283,17 +411,26 @@ def webhook():
 
                     wa_id = msg.get("from")
 
-                    # Saat ini hanya memproses pesan teks.
-                    if msg.get("type") != "text":
-                        if wa_id:
-                            kirim_pesan(
-                                wa_id,
-                                "Saat ini kami hanya dapat menerima pesan teks. "
-                                "Silakan ketik pertanyaan Anda."
-                            )
-                        continue
 
-                    pesan = msg.get("text", {}).get("body", "")
+                    # Membaca pesan teks atau tombol interaktif
+                    tipe_pesan = msg.get("type")
+
+                    if tipe_pesan == "text":
+                        pesan = msg.get("text", {}).get("body", "")
+
+                    elif tipe_pesan == "interactive":
+                        interactive = msg.get("interactive", {})
+
+                        if interactive.get("type") == "button_reply":
+                            pesan = interactive.get(
+                                "button_reply", {}
+                            ).get("id", "")
+
+                        else:
+                            continue
+
+                    else:
+                        continue
 
                     if not wa_id or not pesan.strip():
                         continue
@@ -313,24 +450,48 @@ def webhook():
     return jsonify({"success": True}), 200
 
 
+
 # ==========================================
 # ENDPOINT LARAVEL -> FLASK -> WHATSAPP
 # ==========================================
 
 @app.route("/send", methods=["POST"])
-def send_message(to, text):
-    url = f"https://graph.facebook.com/v20.0/{PHONE_NUMBER_ID}/messages"
-    headers = {
-        "Authorization": f"Bearer {ACCESS_TOKEN}",
-        "Content-Type": "application/json"
-    }
-    payload = {
-        "messaging_product": "whatsapp",
-        "to": to,
-        "text": {"body": text}
-    }
-    response = requests.post(url, headers=headers, json=payload)
-    print("DEBUG SEND =>", response.status_code, response.text)
+def send_message():
+    data = request.get_json(silent=True) or {}
+
+    wa_id = data.get("wa_id") or data.get("to")
+    message = data.get("message") or data.get("text")
+
+    if not wa_id or not message:
+        return jsonify({
+            "success": False,
+            "message": "wa_id dan message wajib diisi"
+        }), 400
+
+    try:
+        result = kirim_pesan(wa_id, message)
+
+        return jsonify({
+            "success": True,
+            "message": "Pesan berhasil dikirim",
+            "data": result
+        }), 200
+
+    except requests.RequestException as e:
+        print("ERROR SEND WHATSAPP:", e)
+
+        return jsonify({
+            "success": False,
+            "message": "Gagal mengirim pesan WhatsApp"
+        }), 502
+
+    except Exception as e:
+        print("ERROR SEND:", e)
+
+        return jsonify({
+            "success": False,
+            "message": str(e)
+        }), 500
 
 
 # ==========================================
